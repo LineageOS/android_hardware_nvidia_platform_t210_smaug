@@ -1,0 +1,338 @@
+/*
+ * Copyright (c) 2015-2019, NVIDIA CORPORATION.  All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+ * more details.
+ */
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/clock/tegra210-car.h>
+
+/* camera control gpio definitions */
+#define RCAM_RSTN	TEGRA_GPIO(T, 0)
+
+/ {
+	host1x@50000000 {
+		assigned-clocks = <&tegra_car TEGRA210_CLK_EXTERN3>,
+				  <&tegra_car TEGRA210_CLK_CILE>,
+				  <&tegra_car TEGRA210_CLK_CILCD>,
+				  <&tegra_car TEGRA210_CLK_CILAB>,
+				  <&tegra_car TEGRA210_CLK_VI_I2C>,
+				  <&tegra_car TEGRA210_CLK_CLK_OUT_3_MUX>,
+				  <&tegra_car TEGRA210_CLK_VI>,
+				  <&tegra_car TEGRA210_CLK_ISP>,
+				  <&tegra_car TEGRA210_CLK_ISPB>;
+		assigned-clock-parents = <&tegra_car TEGRA210_CLK_PLL_P>,
+					 <&tegra_car TEGRA210_CLK_PLL_P>,
+					 <&tegra_car TEGRA210_CLK_PLL_P>,
+					 <&tegra_car TEGRA210_CLK_PLL_P>,
+					 <&tegra_car TEGRA210_CLK_PLL_P>,
+					 <&tegra_car TEGRA210_CLK_EXTERN3>,
+					 <&tegra_car TEGRA210_CLK_PLL_C>,
+					 <&tegra_car TEGRA210_CLK_PLL_C>,
+					 <&tegra_car TEGRA210_CLK_ISP>;
+		assigned-clock-rates = <24000000>,
+				       <102000000>,
+				       <102000000>,
+				       <102000000>,
+				       <102000000>,
+				       <24000000>,
+				       <408000000>,
+				       <408000000>,
+				       <0>;
+
+		vi {
+			status = "okay";
+			num-channels = <1>;
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+				port@0 {
+					reg = <0>;
+					rear_vi_in0: endpoint {
+						port-index = <0>;
+						bus-width = <4>;
+						remote-endpoint = <&rear_csi_out0>;
+					};
+				};
+			};
+		};
+
+		nvcsi {
+			num-channels = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			channel@0 {
+				reg = <0>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					port@0 {
+						reg = <0>;
+						rear_csi_in0: endpoint@0 {
+							port-index = <0>;
+							bus-width = <4>;
+							remote-endpoint = <&rear_imx219_out0>;
+						};
+					};
+					port@1 {
+						reg = <1>;
+						rear_csi_out0: endpoint@1 {
+							remote-endpoint = <&rear_vi_in0>;
+						};
+					};
+				};
+			};
+		};
+
+		i2c@546c0000 {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+
+			imx219@10 {
+				compatible = "sony,imx219";
+				reg = <0x10>;
+
+				/* V4L2 device node location */
+				devnode = "video0";
+
+				/* Physical dimensions of sensor */
+				physical_w = "3.674";
+				physical_h = "2.760";
+
+				clocks = <&tegra_car TEGRA210_CLK_CLK_OUT_3>;
+				clock-names = "clk_out_3";
+				clock-frequency = <24000000>;
+				mclk = "clk_out_3";
+
+				reset-gpios = <&gpio RCAM_RSTN GPIO_ACTIVE_HIGH>;
+
+				vana-supply = <&max77620_ldo3>;
+				vdig-supply = <&max77620_ldo1>;
+				vif-supply = <&pp1800_cam>;
+				avdd-reg = "vana";
+				dvdd-reg = "vdig";
+				iovdd-reg = "vif";
+
+				mode0 { /* IMX219_4LANE_MODE_3280x2460_30FPS */
+					mclk_khz = "24000";
+					num_lanes = "4";
+					tegra_sinterface = "serial_a";
+					phy_mode = "DPHY";
+					discontinuous_clk = "yes";
+					dpcm_enable = "false";
+					cil_settletime = "0";
+
+					active_w = "3280";
+					active_h = "2460";
+					mode_type = "bayer";
+					pixel_phase = "rggb";
+					csi_pixel_bit_depth = "10";
+					readout_orientation = "0";
+					line_length = "3448";
+					inherent_gain = "1";
+					mclk_multiplier = "11.6";
+					pix_clk_hz = "278400000";
+
+					gain_factor = "16";
+					min_gain_val = "16"; /* 1.00x */
+					max_gain_val = "170"; /* 10.66x */
+					step_gain_val = "1";
+					default_gain = "16";
+					min_hdr_ratio = "1";
+					max_hdr_ratio = "1";
+					framerate_factor = "1000000";
+					min_framerate = "2000000"; /* 2.0 fps */
+					max_framerate = "30000000"; /* 30.0 fps */
+					step_framerate = "1";
+					default_framerate = "30000000";
+					exposure_factor = "1000000";
+					min_exp_time = "13"; /* us */
+					max_exp_time = "499000"; /* us */
+					step_exp_time = "1";
+					default_exp_time = "33000"; /* us */
+					embedded_metadata_height = "0";
+				};
+
+				mode1 { /* IMX219_4LANE_MODE_3280x1846_30FPS */
+					mclk_khz = "24000";
+					num_lanes = "4";
+					tegra_sinterface = "serial_a";
+					phy_mode = "DPHY";
+					discontinuous_clk = "yes";
+					dpcm_enable = "false";
+					cil_settletime = "0";
+
+					active_w = "3280";
+					active_h = "1846";
+					mode_type = "bayer";
+					pixel_phase = "rggb";
+					csi_pixel_bit_depth = "10";
+					readout_orientation = "0";
+					line_length = "3448";
+					inherent_gain = "1";
+					mclk_multiplier = "11.6";
+					pix_clk_hz = "278400000";
+
+					gain_factor = "16";
+					min_gain_val = "16"; /* 1.00x */
+					max_gain_val = "170"; /* 10.66x */
+					step_gain_val = "1";
+					default_gain = "16";
+					min_hdr_ratio = "1";
+					max_hdr_ratio = "1";
+					framerate_factor = "1000000";
+					min_framerate = "2000000"; /* 2.0 fps */
+					max_framerate = "30000000"; /* 30.0 fps */
+					step_framerate = "1";
+					default_framerate = "30000000";
+					exposure_factor = "1000000";
+					min_exp_time = "13"; /* us */
+					max_exp_time = "499000"; /* us */
+					step_exp_time = "1";
+					default_exp_time = "33000"; /* us */
+					embedded_metadata_height = "0";
+				};
+
+				mode2 { /* IMX219_4LANE_MODE_1640x1232_30FPS */
+					mclk_khz = "24000";
+					num_lanes = "4";
+					tegra_sinterface = "serial_a";
+					phy_mode = "DPHY";
+					discontinuous_clk = "yes";
+					dpcm_enable = "false";
+					cil_settletime = "0";
+
+					active_w = "1640";
+					active_h = "1232";
+					mode_type = "bayer";
+					pixel_phase = "rggb";
+					csi_pixel_bit_depth = "10";
+					readout_orientation = "0";
+					line_length = "3448";
+					inherent_gain = "1";
+					mclk_multiplier = "11.6";
+					pix_clk_hz = "278400000";
+
+					gain_factor = "16";
+					min_gain_val = "16"; /* 1.00x */
+					max_gain_val = "170"; /* 10.66x */
+					step_gain_val = "1";
+					default_gain = "16";
+					min_hdr_ratio = "1";
+					max_hdr_ratio = "1";
+					framerate_factor = "1000000";
+					min_framerate = "2000000"; /* 2.0 fps */
+					max_framerate = "30000000"; /* 30.0 fps */
+					step_framerate = "1";
+					default_framerate = "30000000";
+					exposure_factor = "1000000";
+					min_exp_time = "13"; /* us */
+					max_exp_time = "499000"; /* us */
+					step_exp_time = "1";
+					default_exp_time = "33000"; /* us */
+					embedded_metadata_height = "0";
+				};
+
+				mode3 { /* IMX219_4LANE_MODE_1280x720_120FPS */
+					mclk_khz = "24000";
+					num_lanes = "4";
+					tegra_sinterface = "serial_a";
+					phy_mode = "DPHY";
+					discontinuous_clk = "yes";
+					dpcm_enable = "false";
+					cil_settletime = "0";
+
+					active_w = "1280";
+					active_h = "720";
+					mode_type = "bayer";
+					pixel_phase = "rggb";
+					csi_pixel_bit_depth = "10";
+					readout_orientation = "0";
+					line_length = "3560";
+					inherent_gain = "1";
+					mclk_multiplier = "11.6";
+					pix_clk_hz = "278400000";
+
+					gain_factor = "16";
+					min_gain_val = "16"; /* 1.00x */
+					max_gain_val = "170"; /* 10.66x */
+					step_gain_val = "1";
+					default_gain = "16";
+					min_hdr_ratio = "1";
+					max_hdr_ratio = "1";
+					framerate_factor = "1000000";
+					min_framerate = "2000000"; /* 2.0 fps */
+					max_framerate = "120000000"; /* 120.0 fps */
+					step_framerate = "1";
+					default_framerate = "120000000";
+					exposure_factor = "1000000";
+					min_exp_time = "13"; /* us */
+					max_exp_time = "499000"; /* us */
+					step_exp_time = "1";
+					default_exp_time = "8000"; /* us */
+					embedded_metadata_height = "0";
+				};
+
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					port@0 {
+						reg = <0>;
+						rear_imx219_out0: endpoint {
+							port-index = <0>;
+							bus-width = <4>;
+							remote-endpoint = <&rear_csi_in0>;
+						};
+					};
+				};
+			};
+		};
+	};
+
+	lens_imx219@A44_rear {
+		min_focus_distance = "0.0";
+		hyper_focal = "0.0";
+		focal_length = "2.95";
+		f_number = "2.4";
+		aperture = "2.4";
+	};
+
+	tegra-camera-platform {
+		compatible = "nvidia, tegra-camera-platform";
+
+		num_csi_lanes = <6>;
+		max_lane_speed = <1500000>;
+		min_bits_per_pixel = <10>;
+		vi_peak_byte_per_pixel = <2>;
+		vi_bw_margin_pct = <25>;
+		isp_peak_byte_per_pixel = <5>;
+		isp_bw_margin_pct = <25>;
+
+		modules {
+			module0 {
+				badge = "A44_rear_4BA808P1";
+				position = "rear";
+				orientation = "0";
+				drivernode0 {
+					pcl_id = "v4l2_sensor";
+					devname = "imx219 6-0010";
+					proc-device-tree = "/proc/device-tree/host1x@50000000/i2c@546c0000/imx219@10";
+				};
+				drivernode1 {
+					pcl_id = "v4l2_lens";
+					proc-device-tree = "/proc/device-tree/lens_imx219@A44_rear/";
+				};
+			};
+		};
+	};
+};

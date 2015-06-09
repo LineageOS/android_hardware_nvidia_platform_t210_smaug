@@ -21,6 +21,7 @@
 #include "smaug-platforms/tegra210-smaug-pinmux.dtsi"
 #include "smaug-platforms/tegra210-smaug-keys.dtsi"
 #include "smaug-platforms/tegra210-smaug-thermal-nct72.dtsi"
+#include "smaug-platforms/tegra210-smaug-camera.dtsi"
 
 / {
 
