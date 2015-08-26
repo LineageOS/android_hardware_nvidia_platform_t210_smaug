@@ -17,6 +17,7 @@
 
 /* camera control gpio definitions */
 #define RCAM_RSTN	TEGRA_GPIO(T, 0)
+#define FCAM_RSTN	TEGRA_GPIO(S, 7)
 
 / {
 	host1x@50000000 {
@@ -50,7 +51,7 @@
 
 		vi {
 			status = "okay";
-			num-channels = <1>;
+			num-channels = <2>;
 			ports {
 				#address-cells = <1>;
 				#size-cells = <0>;
@@ -62,11 +63,19 @@
 						remote-endpoint = <&rear_csi_out0>;
 					};
 				};
+				port@1 {
+					reg = <1>;
+					front_vi_in0: endpoint {
+						port-index = <2>;
+						bus-width = <1>;
+						remote-endpoint = <&front_csi_out0>;
+					};
+				};
 			};
 		};
 
 		nvcsi {
-			num-channels = <1>;
+			num-channels = <2>;
 			#address-cells = <1>;
 			#size-cells = <0>;
 			channel@0 {
@@ -86,6 +95,27 @@
 						reg = <1>;
 						rear_csi_out0: endpoint@1 {
 							remote-endpoint = <&rear_vi_in0>;
+						};
+					};
+				};
+			};
+			channel@1 {
+				reg = <1>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+					port@0 {
+						reg = <0>;
+						front_csi_in0: endpoint@2 {
+							port-index = <2>;
+							bus-width = <1>;
+							remote-endpoint = <&front_imx208_out0>;
+						};
+					};
+					port@1 {
+						reg = <1>;
+						front_csi_out0: endpoint@3 {
+							remote-endpoint = <&front_vi_in0>;
 						};
 					};
 				};
@@ -296,6 +326,86 @@
 					};
 				};
 			};
+
+			imx208@37 {
+				compatible = "sony,imx208";
+				reg = <0x37>;
+
+				/* V4L2 device node location */
+				devnode = "video1";
+
+				/* Physical dimensions of sensor */
+				physical_w = "2.688";
+				physical_h = "1.512";
+
+				clocks = <&tegra_car TEGRA210_CLK_CLK_OUT_3>;
+				clock-names = "clk_out_3";
+				clock-frequency = <24000000>;
+				mclk = "clk_out_3";
+
+				reset-gpios = <&gpio FCAM_RSTN GPIO_ACTIVE_HIGH>;
+
+				vana-supply = <&max77620_ldo3>;
+				vdig-supply = <&max77620_ldo1>;
+				vif-supply = <&pp1800_cam>;
+				avdd-reg = "vana";
+				dvdd-reg = "vdig";
+				iovdd-reg = "vif";
+
+				mode0 { /* IMX208_MODE_1920x1080_30FPS */
+					mclk_khz = "24000";
+					num_lanes = "1";
+					tegra_sinterface = "serial_c";
+					phy_mode = "DPHY";
+					discontinuous_clk = "yes";
+					dpcm_enable = "false";
+					cil_settletime = "0";
+
+					active_w = "1920";
+					active_h = "1080";
+					mode_type = "bayer";
+					pixel_phase = "rggb";
+					csi_pixel_bit_depth = "10";
+					readout_orientation = "0";
+					line_length = "2248";
+					inherent_gain = "1";
+					mclk_multiplier = "3.375";
+					pix_clk_hz = "81000000";
+
+					gain_factor = "16";
+					min_gain_val = "16"; /* 1.00x */
+					max_gain_val = "128"; /* 8.00x */
+					step_gain_val = "1";
+					default_gain = "16";
+					min_hdr_ratio = "1";
+					max_hdr_ratio = "1";
+					framerate_factor = "1000000";
+					min_framerate = "2000000"; /* 2.0 fps */
+					max_framerate = "30000000"; /* 30.0 fps */
+					step_framerate = "1";
+					default_framerate = "30000000";
+					exposure_factor = "1000000";
+					min_exp_time = "28"; /* us */
+					max_exp_time = "499000"; /* us */
+					step_exp_time = "1";
+					default_exp_time = "33000"; /* us */
+					embedded_metadata_height = "0";
+				};
+
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					port@0 {
+						reg = <0>;
+						front_imx208_out0: endpoint {
+							port-index = <2>;
+							bus-width = <1>;
+							remote-endpoint = <&front_csi_in0>;
+						};
+					};
+				};
+			};
 		};
 	};
 
@@ -303,6 +413,14 @@
 		min_focus_distance = "0.0";
 		hyper_focal = "0.0";
 		focal_length = "2.95";
+		f_number = "2.4";
+		aperture = "2.4";
+	};
+
+	lens_imx208@A44_front {
+		min_focus_distance = "0.0";
+		hyper_focal = "0.0";
+		focal_length = "1.86";
 		f_number = "2.4";
 		aperture = "2.4";
 	};
@@ -331,6 +449,20 @@
 				drivernode1 {
 					pcl_id = "v4l2_lens";
 					proc-device-tree = "/proc/device-tree/lens_imx219@A44_rear/";
+				};
+			};
+			module1 {
+				badge = "A44_front_4BF215T1";
+				position = "front";
+				orientation = "0";
+				drivernode0 {
+					pcl_id = "v4l2_sensor";
+					devname = "imx208 6-0037";
+					proc-device-tree = "/proc/device-tree/host1x@50000000/i2c@546c0000/imx208@37";
+				};
+				drivernode1 {
+					pcl_id = "v4l2_lens";
+					proc-device-tree = "/proc/device-tree/lens_imx208@A44_front/";
 				};
 			};
 		};
