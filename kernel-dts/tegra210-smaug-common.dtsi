@@ -217,6 +217,14 @@
 			status = "okay";
 		};
 
+		adsp {
+			status = "disabled";
+		};
+
+		adsp_audio {
+			status = "disabled";
+		};
+
 		ahub {
 			i2s@702d1000 {
 				pinctrl-names = "dap_active", "dap_inactive";
@@ -257,7 +265,7 @@
 		};
 
 		adsp_audio {
-			status = "okay";
+			status = "disabled";
 			compr-ops = <1>;
 			num-plugin = <5>;
 			plugin-info-1 {
