@@ -450,6 +450,9 @@
 					pcl_id = "v4l2_lens";
 					proc-device-tree = "/proc/device-tree/lens_imx219@A44_rear/";
 				};
+				ccc_overrides {
+					calibration = "/vendor/etc/nvcam/A44_rear_4BA808P1.isp";
+				};
 			};
 			module1 {
 				badge = "A44_front_4BF215T1";
