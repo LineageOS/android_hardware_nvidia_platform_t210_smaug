@@ -131,7 +131,7 @@
 		};
 
 		i2c@546c0000 {
-		//	avdd_dsi_csi-supply = <&max77620_ldo0>;
+			avdd_dsi_csi-supply = <&max77620_ldo0>;
 		};
 	};
 
